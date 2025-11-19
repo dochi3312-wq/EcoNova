@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tường Xanh - Digital Green Wall (Demo)</title>
+  <style>
+    :root{--bg:#f6f7f9;--pixel-off:#d9d9d9;--pixel-on:#4CAF50;--accent:#1b5e20}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; background:var(--bg); color:#111}
+    header{background:white;padding:18px 20px;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;gap:16px;align-items:center}
+    h1{font-size:18px;margin:0;color:var(--accent)}
+    .wrap{max-width:1100px;margin:22px auto;padding:0 16px}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+    input,button,select{padding:8px 10px;border-radius:8px;border:1px solid #e0e0e0;font-size:14px}
+    button{background:var(--accent);color:white;border:none;cursor:pointer}
+    button.ghost{background:white;color:var(--accent);border:1px solid #cfe9cf}
+    .panel{display:flex;gap:18px}
+    .left{flex:1}
+    .right{width:300px}
+    .grid{background:white;padding:10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.06);overflow:auto}
+
+    /* Pixel grid styling */
+    .pixels{display:grid;grid-template-columns:repeat(40,16px);gap:6px;justify-content:center;padding:12px}
+    .pixel{width:16px;height:16px;border-radius:4px;background:var(--pixel-off);display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:all .18s}
+    .pixel.on{background:var(--pixel-on);box-shadow:0 0 8px rgba(76,175,80,.35);transform:scale(1.08)}
+    .pixel .badge{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:10px;background:rgba(255,255,255,.95);padding:2px 6px;border-radius:6px;display:none}
+    .pixel.on .badge{display:block}
+    .legend{display:flex;gap:8px;align-items:center;margin-top:10px}
+
+    .leader{background:white;padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:6px;text-align:left;border-bottom:1px solid #f0f0f0;font-size:13px}
+
+    footer{max-width:1100px;margin:18px auto;padding:12px;color:#555}
+
+    @media(max-width:900px){.pixels{grid-template-columns:repeat(25,14px)} .right{display:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tường Xanh — Digital Green Wall (Demo)</h1>
+    <div style="color:#666;font-size:13px">Mỗi đơn = 1 lá. Mỗi 10 lá = 1 cây thật (configurable).</div>
+  </header>
+
+  <div class="wrap">
+    <div class="controls">
+      <input id="nameInput" placeholder="Nhập tên / nickname (ví dụ: Lan)" />
+      <input id="qtyInput" type="number" min="1" max="20" value="1" style="width:90px" />
+      <button id="addBtn">Thêm đơn (add leaf)</button>
+      <button id="resetBtn" class="ghost">Reset demo</button>
+
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <label style="font-size:13px;color:#666">Mốc quy đổi:</label>
+        <select id="ratio">
+          <option value="10">10 lá = 1 cây</option>
+          <option value="5">5 lá = 1 cây</option>
+          <option value="20">20 lá = 1 cây</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="left">
+        <div class="grid">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-weight:600">Bức Tường (1000 pixel)</div>
+            <div style="font-size:13px;color:#666">Đã có <span id="totalLeaves">0</span> lá</div>
+          </div>
+
+          <div class="pixels" id="pixels"></div>
+
+          <div class="legend">
+            <div style="display:flex;gap:6px;align-items:center"><div style="width:16px;height:16px;border-radius:4px;background:var(--pixel-off)"></div><div style="font-size:13px;color:#666">Chưa có</div></div>
+            <div style="display:flex;gap:6px;align-items:center"><div style="width:16px;height:16px;border-radius:4px;background:var(--pixel-on)"></div><div style="font-size:13px;color:#666">Đã có</div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <input id="searchInput" placeholder="Tìm tên của bạn trên tường" />
+          <button id="searchBtn" class="ghost">Tìm</button>
+          <button id="zoomBtn" class="ghost">Zoom to found</button>
+          <div style="margin-left:auto;color:#666;font-size:13px">Demo: mỗi trang lưu nội dung ở localStorage</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="leader">
+          <div style="font-weight:700;margin-bottom:8px">Leaderboard (top buyers)</div>
+          <table id="leaderTable"><thead><tr><th>#</th><th>Tên</th><th>Lá</th></tr></thead><tbody></tbody></table>
+        </div>
+
+        <div class="leader" style="margin-top:12px">
+          <div style="font-weight:700;margin-bottom:8px">Thống kê</div>
+          <div>Số lá total: <b id="statLeaves">0</b></div>
+          <div>Số cây sẽ trồng (ước tính): <b id="statTrees">0</b></div>
+          <div style="margin-top:8px"><button id="exportBtn" class="ghost">Export JSON</button></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <strong>Lưu ý:</strong> Đây là bản demo tĩnh: dữ liệu lưu ở localStorage. Để kết nối thực tế với đơn hàng (Shopify/WooCommerce) bạn có thể dùng webhook hoặc Zapier để push dữ liệu vào API endpoint (hoặc Google Sheet). Mình sẽ hướng dẫn chi tiết phần này nếu bạn cần.
+    </footer>
+  </div>
+
+<script>
+// --- Simple Digital Green Wall Demo (no backend) ---
+const COLS = 40; const ROWS = 25; const TOTAL = COLS*ROWS; //1000
+const pixelsEl = document.getElementById('pixels');
+const totalLeavesEl = document.getElementById('totalLeaves');
+const statLeaves = document.getElementById('statLeaves');
+const statTrees = document.getElementById('statTrees');
+const leaderBody = document.querySelector('#leaderTable tbody');
+const nameInput = document.getElementById('nameInput');
+const qtyInput = document.getElementById('qtyInput');
+const addBtn = document.getElementById('addBtn');
+const resetBtn = document.getElementById('resetBtn');
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const zoomBtn = document.getElementById('zoomBtn');
+const ratioSelect = document.getElementById('ratio');
+const exportBtn = document.getElementById('exportBtn');
+
+let state = {pixels:[],leads:{}};
+
+function loadState(){
+  const raw = localStorage.getItem('dgwall_state_v1');
+  if(raw){ try{ state = JSON.parse(raw); }catch(e){ state = {pixels:[],leads:{}}; } }
+  if(!state.pixels || state.pixels.length!==TOTAL){ state.pixels = Array(TOTAL).fill(null); }
+}
+
+function saveState(){ localStorage.setItem('dgwall_state_v1', JSON.stringify(state)); }
+
+function renderGrid(){ pixelsEl.innerHTML='';
+  for(let i=0;i<TOTAL;i++){
+    const div = document.createElement('div');
+    div.className='pixel'+(state.pixels[i]? ' on':'');
+    div.dataset.index = i;
+    const badge = document.createElement('div'); badge.className='badge';
+    if(state.pixels[i]) badge.textContent = state.pixels[i].name;
+    div.appendChild(badge);
+    div.addEventListener('click', ()=>{ if(state.pixels[i]) alert('Pixel #' + (i+1) + "\nOwner: " + state.pixels[i].name + "\nTime: " + state.pixels[i].time); else alert('Chưa có leaf ở pixel này.'); });
+    pixelsEl.appendChild(div);
+  }
+  updateStats();
+}
+
+function updateStats(){ const total = state.pixels.filter(Boolean).length; totalLeavesEl.textContent = total; statLeaves.textContent = total; const ratio = parseInt(ratioSelect.value); statTrees.textContent = Math.floor(total/ratio);
+  renderLeaderboard(); }
+
+function renderLeaderboard(){ const counts = {}; for(const p of state.pixels){ if(p){ counts[p.name] = (counts[p.name]||0)+1; }}
+  const arr = Object.entries(counts).map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,10);
+  leaderBody.innerHTML=''; arr.forEach((r,i)=>{ const tr = document.createElement('tr'); tr.innerHTML = `<td>${i+1}</td><td>${r.name}</td><td>${r.count}</td>`; leaderBody.appendChild(tr); });
+}
+
+function addLeafs(name, qty=1){ name = String(name||'').trim(); if(!name){ alert('Vui lòng nhập tên.'); return; } qty = Number(qty)||1; let placed=0; for(let i=0;i<TOTAL && placed<qty;i++){ if(!state.pixels[i]){ state.pixels[i] = {name, time: new Date().toISOString()}; placed++; } }
+  if(placed<qty){ alert('Tường đã đầy ' + (qty-placed) + ' leaf không thể thêm.'); }
+  saveState(); renderGrid(); }
+
+addBtn.addEventListener('click', ()=>{ addLeafs(nameInput.value, qtyInput.value); });
+resetBtn.addEventListener('click', ()=>{ if(confirm('Reset demo (xóa tất cả dữ liệu local)?')){ state.pixels = Array(TOTAL).fill(null); saveState(); renderGrid(); }});
+searchBtn.addEventListener('click', ()=>{ const q = (searchInput.value||'').trim(); if(!q) return alert('Nhập tên để tìm'); const idx = state.pixels.findIndex(p=>p && p.name.toLowerCase()===q.toLowerCase()); if(idx===-1) return alert('Không tìm thấy tên trên tường'); // highlight
+  const el = pixelsEl.querySelector(`[data-index="${idx}"]`);
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  el.style.outline='3px solid #ffd54f'; setTimeout(()=>el.style.outline='0',2500);
+});
+
+zoomBtn.addEventListener('click', ()=>{ searchBtn.click(); });
+ratioSelect.addEventListener('change', ()=> updateStats());
+exportBtn.addEventListener('click', ()=>{ const data = {pixels: state.pixels.filter(Boolean),total: state.pixels.filter(Boolean).length}; const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download='digital-green-wall-export.json'; a.click(); URL.revokeObjectURL(url); });
+
+// init
+loadState(); renderGrid();
+
+// --- Helpful note for integration ---
+/*
+To connect with real orders:
+1) Use Zapier / Make (Integromat) to push each new order into this site's backend.
+   - Option A: Create a tiny POST endpoint (Netlify Functions / Vercel Serverless) that accepts order {name,qty} and appends to a hosted JSON (or Google Sheet via API).
+   - Option B (no backend): Use Zapier to append each order to a Google Sheet. Then periodically export the sheet as CSV and import into this demo, or build a small script in the hosted site to fetch the sheet as JSON (Sheet as JSON endpoint).
+2) For Shopify/WooCommerce: set up webhook for new order -> Zapier -> Google Sheet -> custom endpoint.
+If you want, I can:
+  • Provide the Netlify Function + simple API to receive webhooks and update the grid live.
+  • Or give a Zapier recipe to push orders into a Google Sheet and a small JS snippet to fetch that sheet and update the page live.
+*/
+</script>
+</body>
+</html>
